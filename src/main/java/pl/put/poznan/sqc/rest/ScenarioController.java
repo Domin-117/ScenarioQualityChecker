@@ -1,6 +1,7 @@
 package pl.put.poznan.sqc.rest;
 
-import org.springframework.http.HttpStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -10,29 +11,38 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pl.put.poznan.sqc.model.Scenario;
 import pl.put.poznan.sqc.model.Step;
+import pl.put.poznan.sqc.visitor.KeywordCountVisitor;
+import pl.put.poznan.sqc.visitor.StepCountVisitor;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Główny kontroler REST API aplikacji Scenario Quality Checker.
- * Udostępnia endpointy do walidacji i analizy jakości scenariuszy w formacie JSON.
+ * Kontroler REST udostępniający punkty końcowe do walidacji scenariuszy
+ * oraz analizy ich kroków w formacie JSON.
  */
 @RestController
 @RequestMapping("/api/scenarios")
 public class ScenarioController {
 
+    private static final Logger logger = LoggerFactory.getLogger(ScenarioController.class);
+
     /**
-     * Weryfikuje poprawność struktury przesłanego scenariusza i zwraca podstawowe metadane.
+     * Weryfikuje poprawność struktury przesłanego scenariusza oraz zwraca jego podstawowe podsumowanie.
      *
-     * @param scenario obiekt scenariusza zdeserializowany z żądania JSON
-     * @return odpowiedź HTTP 200 z podsumowaniem scenariusza lub HTTP 400 przy błędnych danych
+     * @param scenario obiekt scenariusza zdeserializowany z formatu JSON
+     * @return odpowiedź HTTP 200 z podsumowaniem scenariusza lub HTTP 400 w przypadku błędnych danych
      */
     @PostMapping("/validate")
-    public ResponseEntity<Object> validateScenario(@RequestBody(required = false) Scenario scenario) {
-        ResponseEntity<Object> validationError = validateInput(scenario);
+    public ResponseEntity<?> validateScenarioEndpoint(@RequestBody(required = false) Scenario scenario) {
+        logger.info("Otrzymano żądanie walidacji scenariusza");
+
+        String validationError = validateScenario(scenario);
         if (validationError != null) {
-            return validationError;
+            logger.warn("Odrzucono scenariusz podczas walidacji: {}", validationError);
+            return ResponseEntity.badRequest().body(Collections.singletonMap("error", validationError));
         }
 
         Map<String, Object> response = new LinkedHashMap<>();
@@ -42,122 +52,109 @@ public class ScenarioController {
         response.put("topLevelStepsCount", scenario.getSteps().size());
         response.put("status", "OK");
 
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.ok(response);
     }
 
     /**
-     * Zwraca całkowitą liczbę kroków w scenariuszu z uwzględnieniem pod-scenariuszy.
+     * Zlicza wszystkie kroki w scenariuszu wraz z zagnieżdżonymi pod-scenariuszami.
      *
-     * @param scenario obiekt scenariusza zdeserializowany z żądania JSON
-     * @return odpowiedź HTTP 200 z liczbą kroków lub HTTP 400 przy błędnych danych
+     * @param scenario obiekt scenariusza zdeserializowany z formatu JSON
+     * @return odpowiedź HTTP 200 z tytułem i łączną liczbą kroków lub HTTP 400 w przypadku błędnych danych
      */
     @PostMapping("/steps/count")
-    public ResponseEntity<Object> countSteps(@RequestBody(required = false) Scenario scenario) {
-        ResponseEntity<Object> validationError = validateInput(scenario);
+    public ResponseEntity<?> countSteps(@RequestBody(required = false) Scenario scenario) {
+        logger.info("Otrzymano żądanie zliczenia wszystkich kroków scenariusza");
+
+        String validationError = validateScenario(scenario);
         if (validationError != null) {
-            return validationError;
+            logger.warn("Odrzucono żądanie zliczania kroków: {}", validationError);
+            return ResponseEntity.badRequest().body(Collections.singletonMap("error", validationError));
         }
 
-        // Po zmergowaniu StepCountVisitor przez Osobę 2 zastąp poniższe wywołanie wizytatorem
-        int totalSteps = countStepsFallback(scenario);
+        StepCountVisitor visitor = new StepCountVisitor();
+        scenario.accept(visitor);
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("title", scenario.getTitle());
-        response.put("stepCount", totalSteps);
+        response.put("stepCount", visitor.getStepCount());
 
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        logger.debug("Zliczono {} kroków dla scenariusza '{}'", visitor.getStepCount(), scenario.getTitle());
+        return ResponseEntity.ok(response);
     }
 
     /**
-     * Zwraca liczbę kroków rozpoczynających się od słów kluczowych (np. IF, ELSE, FOR EACH).
+     * Zlicza kroki rozpoczynające się od słów kluczowych (IF, ELSE, FOR EACH)
+     * w całym scenariuszu wraz z pod-scenariuszami.
      *
-     * @param scenario obiekt scenariusza zdeserializowany z żądania JSON
-     * @return odpowiedź HTTP 200 z liczbą kroków warunkowych lub HTTP 400 przy błędnych danych
+     * @param scenario obiekt scenariusza zdeserializowany z formatu JSON
+     * @return odpowiedź HTTP 200 z tytułem i liczbą kroków ze słowami kluczowymi lub HTTP 400 przy błędzie
      */
     @PostMapping("/steps/keywords")
-    public ResponseEntity<Object> countKeywordSteps(@RequestBody(required = false) Scenario scenario) {
-        ResponseEntity<Object> validationError = validateInput(scenario);
+    public ResponseEntity<?> countKeywordSteps(@RequestBody(required = false) Scenario scenario) {
+        logger.info("Otrzymano żądanie zliczenia kroków ze słowami kluczowymi");
+
+        String validationError = validateScenario(scenario);
         if (validationError != null) {
-            return validationError;
+            logger.warn("Odrzucono żądanie zliczania słów kluczowych: {}", validationError);
+            return ResponseEntity.badRequest().body(Collections.singletonMap("error", validationError));
         }
 
-        // Po zmergowaniu KeywordCountVisitor przez Osobę 2 zastąp poniższe wywołanie wizytatorem
-        int keywordSteps = 0;
+        KeywordCountVisitor visitor = new KeywordCountVisitor();
+        scenario.accept(visitor);
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("title", scenario.getTitle());
-        response.put("keywordStepCount", keywordSteps);
+        response.put("keywordStepCount", visitor.getKeywordCount());
 
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        logger.debug("Zliczono {} kroków ze słowami kluczowymi dla scenariusza '{}'",
+                visitor.getKeywordCount(), scenario.getTitle());
+        return ResponseEntity.ok(response);
     }
 
     /**
-     * Obsługuje błędy składniowe przesłanego dokumentu JSON.
+     * Przechwytuje błędy składniowe przesłanego dokumentu JSON i zwraca kontrolowany kod HTTP 400.
      *
-     * @param ex wyjątek zgłaszany przez parser Jackson przy niepoprawnym JSON-ie
-     * @return odpowiedź HTTP 400 Bad Request z komunikatem błędu w formacie JSON
+     * @param ex wyjątek zgłaszany podczas nieudanej deserializacji treści żądania
+     * @return odpowiedź HTTP 400 z komunikatem o nieprawidłowym formacie JSON
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Object> handleInvalidJson(HttpMessageNotReadableException ex) {
-        Map<String, Object> error = new LinkedHashMap<>();
-        error.put("error", "Nieprawidłowy format danych JSON");
-        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    public ResponseEntity<?> handleMalformedJson(HttpMessageNotReadableException ex) {        logger.warn("Otrzymano niepoprawny składniowo JSON: {}", ex.getMessage());
+        return ResponseEntity.badRequest()
+                .body(Collections.singletonMap("error", "Nieprawidłowy format danych JSON"));
     }
 
-    private ResponseEntity<Object> validateInput(Scenario scenario) {
+    private String validateScenario(Scenario scenario) {
         if (scenario == null) {
-            return buildBadRequest("Brak obiektu scenariusza w treści żądania");
+            return "Brak obiektu scenariusza w treści żądania";
         }
         if (scenario.getTitle() == null || scenario.getTitle().trim().isEmpty()) {
-            return buildBadRequest("Pole 'title' scenariusza nie może być puste");
+            return "Tytuł scenariusza nie może być pusty";
         }
         if (scenario.getSteps() == null || scenario.getSteps().isEmpty()) {
-            return buildBadRequest("Scenariusz musi zawierać co najmniej jeden krok w polu 'steps'");
+            return "Scenariusz musi zawierać co najmniej jeden krok";
         }
-        if (hasEmptyStepText(scenario)) {
-            return buildBadRequest("Każdy krok w scenariuszu musi zawierać niepuste pole 'text'");
+        if (hasEmptyStepText(scenario.getSteps())) {
+            return "Tekst żadnego kroku ani pod-scenariusza nie może być pusty";
         }
         return null;
     }
 
-    private boolean hasEmptyStepText(Scenario scenario) {
-        if (scenario.getSteps() == null) {
-            return false;
-        }
-        for (Step step : scenario.getSteps()) {
+    private boolean hasEmptyStepText(List<Step> steps) {
+        for (Step step : steps) {
             if (step == null || step.getText() == null || step.getText().trim().isEmpty()) {
                 return true;
             }
             if (step.getSubScenarios() != null) {
                 for (Scenario subScenario : step.getSubScenarios()) {
-                    if (hasEmptyStepText(subScenario)) {
+                    if (subScenario == null || subScenario.getSteps() == null || subScenario.getSteps().isEmpty()) {
+                        return true;
+                    }
+                    if (hasEmptyStepText(subScenario.getSteps())) {
                         return true;
                     }
                 }
             }
         }
         return false;
-    }
-
-    private ResponseEntity<Object> buildBadRequest(String message) {
-        Map<String, Object> error = new LinkedHashMap<>();
-        error.put("error", message);
-        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
-    }
-
-    private int countStepsFallback(Scenario scenario) {
-        if (scenario == null || scenario.getSteps() == null) {
-            return 0;
-        }
-        int count = 0;
-        for (Step step : scenario.getSteps()) {
-            count++;
-            if (step.getSubScenarios() != null) {
-                for (Scenario subScenario : step.getSubScenarios()) {
-                    count += countStepsFallback(subScenario);
-                }
-            }
-        }
-        return count;
     }
 }
