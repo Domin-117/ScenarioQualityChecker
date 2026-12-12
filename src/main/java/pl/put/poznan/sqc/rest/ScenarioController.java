@@ -27,6 +27,7 @@ import java.util.Map;
 @RequestMapping("/api/scenarios")
 public class ScenarioController {
 
+    /** Logger SLF4J rejestrujący przebieg obsługi żądań kontrolera. */
     private static final Logger logger = LoggerFactory.getLogger(ScenarioController.class);
 
     /**
@@ -65,7 +66,7 @@ public class ScenarioController {
     public ResponseEntity<?> countSteps(@RequestBody(required = false) Scenario scenario) {
         logger.info("Otrzymano żądanie zliczenia wszystkich kroków scenariusza");
 
-        String validationError = validateScenario(scenario);
+        String validationError = validateScenarioForCounting(scenario);
         if (validationError != null) {
             logger.warn("Odrzucono żądanie zliczania kroków: {}", validationError);
             return ResponseEntity.badRequest().body(Collections.singletonMap("error", validationError));
@@ -93,7 +94,7 @@ public class ScenarioController {
     public ResponseEntity<?> countKeywordSteps(@RequestBody(required = false) Scenario scenario) {
         logger.info("Otrzymano żądanie zliczenia kroków ze słowami kluczowymi");
 
-        String validationError = validateScenario(scenario);
+        String validationError = validateScenarioForCounting(scenario);
         if (validationError != null) {
             logger.warn("Odrzucono żądanie zliczania słów kluczowych: {}", validationError);
             return ResponseEntity.badRequest().body(Collections.singletonMap("error", validationError));
@@ -123,6 +124,12 @@ public class ScenarioController {
                 .body(Collections.singletonMap("error", "Nieprawidłowy format danych JSON"));
     }
 
+    /**
+     * Sprawdza poprawność struktury scenariusza wymaganą przy walidacji nagłówka i kroków.
+     *
+     * @param scenario obiekt scenariusza do sprawdzenia
+     * @return komunikat błędu lub {@code null}, jeśli scenariusz jest poprawny
+     */
     private String validateScenario(Scenario scenario) {
         if (scenario == null) {
             return "Brak obiektu scenariusza w treści żądania";
@@ -133,23 +140,51 @@ public class ScenarioController {
         if (scenario.getSteps() == null || scenario.getSteps().isEmpty()) {
             return "Scenariusz musi zawierać co najmniej jeden krok";
         }
-        if (hasEmptyStepText(scenario.getSteps())) {
+        if (hasEmptyStepText(scenario.getSteps(), true)) {
             return "Tekst żadnego kroku ani pod-scenariusza nie może być pusty";
         }
         return null;
     }
 
-    private boolean hasEmptyStepText(List<Step> steps) {
+    /**
+     * Sprawdza poprawność scenariusza dla operacji zliczania, dopuszczając scenariusz pusty (0 kroków).
+     *
+     * @param scenario obiekt scenariusza do sprawdzenia
+     * @return komunikat błędu lub {@code null}, jeśli scenariusz jest poprawny
+     */
+    private String validateScenarioForCounting(Scenario scenario) {
+        if (scenario == null) {
+            return "Brak obiektu scenariusza w treści żądania";
+        }
+        if (scenario.getSteps() != null && hasEmptyStepText(scenario.getSteps(), false)) {
+            return "Tekst żadnego kroku ani pod-scenariusza nie może być pusty";
+        }
+        return null;
+    }
+
+    /**
+     * Rekurencyjnie sprawdza, czy którykolwiek krok zawiera pustą treść.
+     *
+     * @param steps lista kroków do weryfikacji
+     * @param requireNonEmptySubScenarios czy pod-scenariusze muszą posiadać co najmniej jeden krok
+     * @return {@code true}, jeśli znaleziono niepoprawny krok; {@code false} w przeciwnym razie
+     */
+    private boolean hasEmptyStepText(List<Step> steps, boolean requireNonEmptySubScenarios) {
         for (Step step : steps) {
             if (step == null || step.getText() == null || step.getText().trim().isEmpty()) {
                 return true;
             }
             if (step.getSubScenarios() != null) {
                 for (Scenario subScenario : step.getSubScenarios()) {
-                    if (subScenario == null || subScenario.getSteps() == null || subScenario.getSteps().isEmpty()) {
+                    if (subScenario == null) {
                         return true;
                     }
-                    if (hasEmptyStepText(subScenario.getSteps())) {
+                    if (requireNonEmptySubScenarios
+                            && (subScenario.getSteps() == null || subScenario.getSteps().isEmpty())) {
+                        return true;
+                    }
+                    if (subScenario.getSteps() != null
+                            && hasEmptyStepText(subScenario.getSteps(), requireNonEmptySubScenarios)) {
                         return true;
                     }
                 }

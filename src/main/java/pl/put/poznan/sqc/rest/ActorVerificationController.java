@@ -3,6 +3,8 @@ package pl.put.poznan.sqc.rest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pl.put.poznan.sqc.model.Scenario;
 import pl.put.poznan.sqc.visitor.ActorVerificationVisitor;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -19,6 +22,7 @@ import java.util.List;
 @RequestMapping("/api/scenarios")
 public class ActorVerificationController {
 
+    /** Logger SLF4J rejestrujący przebieg weryfikacji aktorów. */
     private static final Logger logger = LoggerFactory.getLogger(ActorVerificationController.class);
 
     /**
@@ -34,7 +38,8 @@ public class ActorVerificationController {
 
         if (scenario == null) {
             logger.warn("Odrzucono żądanie z powodu braku obiektu scenariusza");
-            return ResponseEntity.badRequest().body("Treść żądania musi zawierać poprawny obiekt scenariusza");
+            return ResponseEntity.badRequest()
+                    .body(Collections.singletonMap("error", "Treść żądania musi zawierać poprawny obiekt scenariusza"));
         }
 
         ActorVerificationVisitor visitor = new ActorVerificationVisitor();
@@ -43,5 +48,18 @@ public class ActorVerificationController {
 
         logger.debug("Znaleziono {} kroków bez prawidłowego aktora", invalidSteps.size());
         return ResponseEntity.ok(invalidSteps);
+    }
+
+    /**
+     * Obsługuje błędy składniowe przesłanego dokumentu JSON.
+     *
+     * @param ex wyjątek deserializacji JSON
+     * @return odpowiedź HTTP 400 w formacie JSON
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<?> handleMalformedJson(HttpMessageNotReadableException ex) {
+        logger.warn("Otrzymano niepoprawny składniowo JSON: {}", ex.getMessage());
+        return ResponseEntity.badRequest()
+                .body(Collections.singletonMap("error", "Nieprawidłowy format danych JSON"));
     }
 }

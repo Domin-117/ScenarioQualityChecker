@@ -10,6 +10,7 @@ import pl.put.poznan.sqc.model.Step;
 
 public class StepCountVisitor implements ScenarioVisitor {
 
+    /** Licznik wszystkich odwiedzonych kroków scenariusza i pod-scenariuszy. */
     private int stepCount = 0;
 
     /**
@@ -19,8 +20,13 @@ public class StepCountVisitor implements ScenarioVisitor {
     
     @Override
     public void visit(Scenario scenario) {
+        if (scenario == null || scenario.getSteps() == null) {
+            return;
+        }
         for (Step step : scenario.getSteps()) {
-            step.accept(this);
+            if (step != null) {
+                step.accept(this);
+            }
         }
     }
 
@@ -31,10 +37,17 @@ public class StepCountVisitor implements ScenarioVisitor {
     
     @Override
     public void visit(Step step) {
+        if (step == null) {
+            return;
+        }
         stepCount++;
 
-        for (Scenario subScenario : step.getSubScenarios()) {
-            subScenario.accept(this);
+        if (step.getSubScenarios() != null) {
+            for (Scenario subScenario : step.getSubScenarios()) {
+                if (subScenario != null) {
+                    subScenario.accept(this);
+                }
+            }
         }
     }
 

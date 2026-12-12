@@ -24,13 +24,21 @@ public class ScenarioSimplifier {
         if (maxDepth < 1) throw new IllegalArgumentException("Poziom zagnieżdzenia musi wynosić minimum 1");
 
         List<Step> simplifiedSteps = new ArrayList<>();
-        for (Step step : scenario.getSteps()) {
-            simplifiedSteps.add(copyStep(step, maxDepth));
+        if (scenario.getSteps() != null) {
+            for (Step step : scenario.getSteps()) {
+                if (step != null) {
+                    simplifiedSteps.add(copyStep(step, maxDepth));
+                }
+            }
         }
+
+        List<String> actorsCopy = scenario.getActors() != null
+                ? new ArrayList<>(scenario.getActors())
+                : new ArrayList<>();
 
         return new Scenario(
                 scenario.getTitle(),
-                new ArrayList<>(scenario.getActors()),
+                actorsCopy,
                 scenario.getSystemActor(),
                 simplifiedSteps
         );
@@ -46,9 +54,11 @@ public class ScenarioSimplifier {
     private Step copyStep(Step step, int currDepth) {
         List<Scenario> simplifiedSubScenarios = new ArrayList<>();
 
-        if (currDepth > 1) {
+        if (currDepth > 1 && step.getSubScenarios() != null) {
             for (Scenario subScenario : step.getSubScenarios()) {
-                simplifiedSubScenarios.add(simplify(subScenario, currDepth - 1));
+                if (subScenario != null) {
+                    simplifiedSubScenarios.add(simplify(subScenario, currDepth - 1));
+                }
             }
         }
 

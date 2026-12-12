@@ -67,6 +67,7 @@
                     <source>11</source>
                     <encoding>UTF-8</encoding>
                     <doclint>none</doclint>
+                    <show>private</show>
                 </configuration>
                 <executions>
                     <execution>

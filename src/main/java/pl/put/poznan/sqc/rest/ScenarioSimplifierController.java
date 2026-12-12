@@ -3,9 +3,12 @@ package pl.put.poznan.sqc.rest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 import pl.put.poznan.sqc.logic.ScenarioSimplifier;
 import pl.put.poznan.sqc.model.Scenario;
+
+import java.util.Collections;
 
 
 /**
@@ -16,9 +19,14 @@ import pl.put.poznan.sqc.model.Scenario;
 @RequestMapping("/api/scenarios")
 public class ScenarioSimplifierController {
 
+    /** Logger SLF4J rejestrujący przebieg upraszczania scenariuszy. */
     private static final Logger logger = LoggerFactory.getLogger(ScenarioSimplifierController.class);
+    /** Komponent logiki odpowiedzialny za przycinanie scenariusza do zadanego poziomu. */
     private final ScenarioSimplifier scenarioSimplifier;
 
+    /**
+     * Tworzy kontroler i inicjalizuje obiekt upraszczający scenariusze.
+     */
     public ScenarioSimplifierController() {
         this.scenarioSimplifier = new ScenarioSimplifier();
     }
@@ -32,14 +40,21 @@ public class ScenarioSimplifierController {
      */
     @PostMapping("/simplify")
     public ResponseEntity<?> simplifyScenario(
-            @RequestBody Scenario scenario,
+            @RequestBody(required = false) Scenario scenario,
             @RequestParam(name = "level", defaultValue = "1") int level) {
         logger.info("Otrzymano żądanie uproszczenia scenariusza od poziomu: {}", level);
         logger.debug("Szczegóły wejściowego scenariusza: {}", scenario);
 
+        if (scenario == null) {
+            logger.warn("Odrzucono żądanie z powodu braku obiektu scenariusza");
+            return ResponseEntity.badRequest()
+                    .body(Collections.singletonMap("error", "Treść żądania musi zawierać poprawny obiekt scenariusza"));
+        }
+
         if (level < 1) {
             logger.warn("Odrzucono żądanie z powodu nieprawdiłowego poziomu głębokości: {}", level);
-            return ResponseEntity.badRequest().body("Treść żądania musi zawierać poprawny obiekt scenariusza");
+            return ResponseEntity.badRequest()
+                    .body(Collections.singletonMap("error", "Poziom zagnieżdżenia musi wynosić minimum 1"));
         }
 
         try {
@@ -48,8 +63,20 @@ public class ScenarioSimplifierController {
             return ResponseEntity.ok(simplified);
         } catch (IllegalArgumentException e) {
             logger.error("Błąd walidacji podczas upraszczania scenariusza: {}", e.getMessage());
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(Collections.singletonMap("error", e.getMessage()));
         }
+    }
+
+    /**
+     * Obsługuje błędy składniowe przesłanego dokumentu JSON.
+     * @param ex wyjątek deserializacji JSON
+     * @return odpowiedź HTTP 400 w formacie JSON
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<?> handleMalformedJson(HttpMessageNotReadableException ex) {
+        logger.warn("Otrzymano niepoprawny składniowo JSON: {}", ex.getMessage());
+        return ResponseEntity.badRequest()
+                .body(Collections.singletonMap("error", "Nieprawidłowy format danych JSON"));
     }
 
 }
