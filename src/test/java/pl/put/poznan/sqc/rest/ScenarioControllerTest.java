@@ -108,4 +108,83 @@ class ScenarioControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
     }
+
+    @Test
+    void shouldReturnZeroForEmptyScenarioWhenCountingStepsAndKeywords() throws Exception {
+        String emptyJson = "{\"title\":\"Pusty\",\"steps\":[]}";
+
+        mockMvc.perform(post("/api/scenarios/steps/count")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(emptyJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stepCount").value(0));
+
+        mockMvc.perform(post("/api/scenarios/steps/keywords")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(emptyJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keywordStepCount").value(0));
+    }
+
+    @Test
+    void shouldReturnNumberedScenarioAsJson() throws Exception {
+        String json = "{"
+                + "\"title\":\"Dodanie książki\","
+                + "\"actors\":[\"Bibliotekarz\"],"
+                + "\"systemActor\":\"System\","
+                + "\"steps\":["
+                + "{\"text\":\"Bibliotekarz wybiera opcję\"},"
+                + "{\"text\":\"IF: egzemplarz\",\"subScenarios\":[{\"steps\":[{\"text\":\"System dodaje\"}]}]}"
+                + "]"
+                + "}";
+
+        mockMvc.perform(post("/api/scenarios/numbered")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.numberedScenario").isString());
+    }
+
+    @Test
+    void shouldReturnInvalidActorsAsJsonArray() throws Exception {
+        String json = "{"
+                + "\"title\":\"Logowanie\","
+                + "\"actors\":[\"Klient\"],"
+                + "\"systemActor\":\"System\","
+                + "\"steps\":["
+                + "{\"text\":\"Klient wpisuje hasło\"},"
+                + "{\"text\":\"Wyświetla się błąd\"}"
+                + "]"
+                + "}";
+
+        mockMvc.perform(post("/api/scenarios/invalid-actors")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("Wyświetla się błąd"));
+    }
+
+    @Test
+    void shouldSimplifyScenarioAndReturnJsonErrorForInvalidLevel() throws Exception {
+        String json = "{"
+                + "\"title\":\"Logowanie\","
+                + "\"actors\":[\"Klient\"],"
+                + "\"systemActor\":\"System\","
+                + "\"steps\":["
+                + "{\"text\":\"Klient otwiera formularz\",\"subScenarios\":[{\"title\":\"Sub\",\"steps\":[{\"text\":\"System waliduje\"}]}]}"
+                + "]"
+                + "}";
+
+        mockMvc.perform(post("/api/scenarios/simplify?level=1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.steps[0].subScenarios").isEmpty());
+
+        mockMvc.perform(post("/api/scenarios/simplify?level=0")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
 }

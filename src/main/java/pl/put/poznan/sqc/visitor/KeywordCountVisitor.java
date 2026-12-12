@@ -11,6 +11,7 @@ import pl.put.poznan.sqc.model.Step;
 
 public class KeywordCountVisitor implements ScenarioVisitor {
 
+    /** Licznik kroków rozpoczynających się od słów kluczowych (IF, ELSE, FOR EACH). */
     private int keywordCount = 0;
 
     /**
@@ -20,8 +21,13 @@ public class KeywordCountVisitor implements ScenarioVisitor {
 
     @Override
     public void visit(Scenario scenario) {
+        if (scenario == null || scenario.getSteps() == null) {
+            return;
+        }
         for (Step step : scenario.getSteps()) {
-            step.accept(this);
+            if (step != null) {
+                step.accept(this);
+            }
         }
     }
 
@@ -33,18 +39,25 @@ public class KeywordCountVisitor implements ScenarioVisitor {
 
     @Override
     public void visit(Step step) {
+        if (step == null) {
+            return;
+        }
         String text = step.getText();
 
         if (text != null) {
             text = text.trim();
 
-            if (text.matches("^(IF|ELSE|FOR EACH)(:|\\s|$).*")) {
+            if (text.matches("(?s)^(IF|ELSE|FOR EACH)(:|\\s|$).*")) {
                 keywordCount++;
             }
         }
 
-        for (Scenario subScenario : step.getSubScenarios()) {
-            subScenario.accept(this);
+        if (step.getSubScenarios() != null) {
+            for (Scenario subScenario : step.getSubScenarios()) {
+                if (subScenario != null) {
+                    subScenario.accept(this);
+                }
+            }
         }
     }
 

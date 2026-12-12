@@ -11,17 +11,33 @@ import java.util.List;
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Step {
+    /** Treść pojedynczego kroku scenariusza. */
     private String text;
+    /** Lista zagnieżdżonych pod-scenariuszy przypisanych do tego kroku. */
     private List<Scenario> subScenarios = new ArrayList<>();
 
+    /**
+     * Tworzy pusty obiekt kroku (wymagany m.in. do deserializacji JSON).
+     */
     public Step() {
     }
 
+    /**
+     * Tworzy obiekt kroku z podaną treścią oraz listą pod-scenariuszy.
+     *
+     * @param text treść kroku
+     * @param subScenarios lista pod-scenariuszy powiązanych z krokiem
+     */
     public Step(String text, List<Scenario> subScenarios) {
         this.text = text;
         setSubScenarios(subScenarios);
     }
 
+    /**
+     * Akceptuje wizytatora analizującego krok oraz jego pod-scenariusze (wzorzec Wizytator).
+     *
+     * @param visitor wizytator wykonujący operację na kroku
+     */
     public void accept(ScenarioVisitor visitor) {
         visitor.visit(this);
     }

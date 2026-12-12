@@ -39,3 +39,14 @@ Aplikacja będzie dostępna poprzez GUI, a także jako zdalne API, dzięki czemu
       4. System informuje o poprawnym dodaniu egzemplarza i prezentuje zaktualizowaną listę egzemplarzy.
 5. Bibliotekarz zatwierdza dodanie książki.
 6. System informuje o poprawnym dodaniu książki.
+
+## REST API (JSON)
+
+| Metoda | Endpoint | Opis |
+|---|---|---|
+| `POST` | `/api/scenarios/validate` | Walidacja struktury scenariusza i podstawowe podsumowanie |
+| `POST` | `/api/scenarios/steps/count` / `/api/scenarios/count-steps` | Zliczanie wszystkich kroków (wraz z pod-scenariuszami; pusty scenariusz -> `0`) |
+| `POST` | `/api/scenarios/steps/keywords` / `/api/scenarios/count-keywords` | Zliczanie kroków zaczynających się od `IF`, `ELSE`, `FOR EACH` |
+| `POST` | `/api/scenarios/invalid-actors` | Lista kroków nierozpoczynających się od nazwy aktora (pomijając słowa kluczowe) |
+| `POST` | `/api/scenarios/numbered` | Scenariusz z hierarchiczną numeracją kroków w formacie JSON (`numberedScenario`) |
+| `POST` | `/api/scenarios/simplify?level=N` | Scenariusz ograniczony do podanego poziomu zagnieżdżenia `N` (`N >= 1`) |

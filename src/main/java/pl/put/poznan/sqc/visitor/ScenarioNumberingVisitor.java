@@ -3,6 +3,8 @@ package pl.put.poznan.sqc.visitor;
 import pl.put.poznan.sqc.model.Scenario;
 import pl.put.poznan.sqc.model.Step;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 
 /**
@@ -12,10 +14,16 @@ import java.util.List;
  */
 public class ScenarioNumberingVisitor implements ScenarioVisitor {
 
+    /** Bufor przechowujący budowany tekst sformatowanego scenariusza. */
     private final StringBuilder result = new StringBuilder();
+    /** Flaga wskazująca, czy aktualnie odwiedzany scenariusz jest scenariuszem głównym. */
     private boolean isRootScenario = true;
+    /** Aktualny prefiks numeracji kroku (np. "1." lub "4.3."). */
     private String currentPrefix = "";
+    /** Aktualny poziom zagnieżdżenia scenariusza (0 dla poziomu głównego). */
     private int currentDepth = 0;
+    /** Stos liczników kroków dla kolejnych poziomów zagnieżdżenia. */
+    private final Deque<Integer> stepCounterStack = new ArrayDeque<>();
 
     /**
      * Formatuje nagłówek głównego scenariusza (tytuł, aktorzy, aktor systemowy)
@@ -29,16 +37,23 @@ public class ScenarioNumberingVisitor implements ScenarioVisitor {
             return;
         }
 
+        boolean pushedRootCounter = false;
         if (isRootScenario) {
             isRootScenario = false;
             appendHeader(scenario);
+            stepCounterStack.push(0);
+            pushedRootCounter = true;
+        } else if (stepCounterStack.isEmpty()) {
+            stepCounterStack.push(0);
+            pushedRootCounter = true;
         }
 
         List<Step> steps = scenario.getSteps();
         String savedPrefix = currentPrefix;
 
         for (int i = 0; i < steps.size(); i++) {
-            int stepNumber = i + 1;
+            int stepNumber = stepCounterStack.pop() + 1;
+            stepCounterStack.push(stepNumber);
             if (savedPrefix.isEmpty()) {
                 currentPrefix = stepNumber + ".";
             } else {
@@ -49,6 +64,9 @@ public class ScenarioNumberingVisitor implements ScenarioVisitor {
         }
 
         currentPrefix = savedPrefix;
+        if (pushedRootCounter) {
+            stepCounterStack.pop();
+        }
     }
 
     /**
@@ -73,9 +91,11 @@ public class ScenarioNumberingVisitor implements ScenarioVisitor {
         List<Scenario> subScenarios = step.getSubScenarios();
         if (subScenarios != null && !subScenarios.isEmpty()) {
             currentDepth++;
+            stepCounterStack.push(0);
             for (Scenario subScenario : subScenarios) {
                 subScenario.accept(this);
             }
+            stepCounterStack.pop();
             currentDepth--;
         }
     }

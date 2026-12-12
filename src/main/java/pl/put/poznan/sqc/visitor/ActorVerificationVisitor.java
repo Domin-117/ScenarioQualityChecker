@@ -16,7 +16,9 @@ import java.util.Set;
  */
 public class ActorVerificationVisitor implements ScenarioVisitor {
 
+    /** Zbiór prawidłowych nazw aktorów (zewnętrznych oraz aktora systemowego). */
     private final Set<String> validActors = new HashSet<>();
+    /** Lista kroków, które nie rozpoczynają się od prawidłowego aktora. */
     private final List<String> invalidSteps = new ArrayList<>();
 
     /**
@@ -84,7 +86,14 @@ public class ActorVerificationVisitor implements ScenarioVisitor {
      * @return treść kroku bez początkowego słowa kluczowego
      */
     private String removeLeadingKeyword(String text) {
-        return text.replaceFirst("^(IF|ELSE|FOR EACH)(:|\\s|$)\\s*", "").trim();
+        String result = text;
+        while (true) {
+            String next = result.replaceFirst("^(IF|ELSE|FOR EACH)(:|\\s|$)\\s*", "").trim();
+            if (next.equals(result)) {
+                return result;
+            }
+            result = next;
+        }
     }
 
     /**
