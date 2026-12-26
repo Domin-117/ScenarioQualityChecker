@@ -1,0 +1,1 @@
+// Oskar 2. Dodaj getScenario(), setScenario(data), clearScenario() i obsługę edytora. Włącz add-actor, add-step i clear. Po wyczyszczeniu wyślij document.dispatchEvent(new Event("scenario-cleared")).
