@@ -6,6 +6,47 @@ Dla analityków dokumentujących wymagania funkcjonalne za pomocą scenariuszy n
 
 Aplikacja będzie dostępna poprzez GUI, a także jako zdalne API, dzięki czemu można ją zintegrować z istniejącymi narzędziami.
 
+## Uruchamianie aplikacji
+
+### Wymagania
+
+- Java 11
+- Maven
+- Przeglądarka
+
+### Uruchomienie przez Maven
+
+W głównym katalogu wykonaj:
+
+```bash
+mvn spring-boot:run
+```
+
+GUI pod adresem:
+http://localhost:8080
+
+### Uruchomienie z pliku JAR
+
+Zbuduj aplikację:
+
+```bash
+mvn clean package
+```
+
+Uruchom wygenerowany plik:
+
+```bash
+java -jar target/scenario-quality-checker-0.1.0.jar
+```
+
+Otwórz http://localhost:8080 w przeglądarce.
+
+### Testy jednostkowe
+
+```bash
+mvn test
+```
+
 ## Notacja scenariuszy
 
 - Scenariusz zawiera nagłówek określający jego **tytuł** i **aktorów** (zewnętrznych oraz system).

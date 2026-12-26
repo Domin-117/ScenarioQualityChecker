@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scenario Quality Checker</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/analysis.css">
+  <link rel="stylesheet" href="css/preview.css">
+  <script defer src="js/api.js"></script>
+  <script defer src="js/editor.js"></script>
+  <script defer src="js/analysis.js"></script>
+  <script defer src="js/preview.js"></script>
+  <script defer src="js/files.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap brand">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#3977eb"/>
+      <path d="M7 10l2 2 4-5M7 21l2 2 4-5M17 10h8M17 21h8" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Scenario Quality Checker
+  </div>
+</header>
+<main class="wrap">
+  <div class="bar">
+    <h1>Analiza scenariusza</h1>
+    <div class="actions">
+      <button id="load-example" disabled>Wczytaj przykład</button>
+      <input type="file" id="json-file" accept=".json,application/json" hidden>
+      <button id="import-json" disabled>Wczytaj JSON</button>
+      <button id="export-json" disabled>Zapisz JSON</button>
+    </div>
+  </div>
+  <div id="message" role="status"></div>
+  <div class="columns">
+    <section class="panel" id="editor">
+      <h2>Edytor scenariusza</h2>
+      <label for="title">Tytuł scenariusza</label>
+      <input id="title" placeholder="np. Dodanie książki">
+      <div class="pair">
+        <div>
+          <label for="actor">Aktorzy zewnętrzni</label>
+          <div class="row"><input id="actor" placeholder="np. Bibliotekarz"><button id="add-actor" aria-label="Dodaj aktora" disabled>+</button></div>
+          <div id="actors"></div>
+        </div>
+        <div><label for="system-actor">Aktor systemowy</label><input id="system-actor" placeholder="np. System"></div>
+      </div>
+      <hr>
+      <h3>Kroki scenariusza</h3>
+      <div id="steps">
+        <div class="row">
+          <span class="number">1</span>
+          <input aria-label="Treść kroku 1" placeholder="Wpisz treść kroku">
+        </div>
+      </div>
+      <button class="add" id="add-step" disabled>+ Dodaj krok</button>
+      <p class="hint">Na początku kroku możesz użyć <code>IF</code>, <code>ELSE</code> lub <code>FOR EACH</code>.</p>
+      <hr>
+      <div class="actions end">
+        <button id="clear" disabled>Wyczyść</button>
+        <button class="primary" id="analyze" disabled>Analizuj scenariusz</button>
+      </div>
+    </section>
+    <div class="right">
+      <section class="panel" id="analysis" aria-live="polite">
+        <h2>Wyniki analizy</h2>
+        <div class="pair">
+          <div class="stat">Wszystkie kroki<strong id="step-count">–</strong></div>
+          <div class="stat">Kroki ze słowami kluczowymi<strong id="keyword-count">–</strong></div>
+        </div>
+        <h3>Weryfikacja aktorów</h3>
+        <div id="invalid-actors" class="hint">Po analizie zobaczysz tu kroki, w których brakuje poprawnego aktora.</div>
+      </section>
+      <section class="panel" id="preview">
+        <h2>Podgląd scenariusza</h2>
+        <div class="actions">
+          <label for="mode" class="sr">Widok</label>
+          <select id="mode">
+            <option value="numbered">Z numeracją</option>
+            <option value="simplified">Uproszczony</option>
+          </select>
+          <label for="level" class="inline">Poziom</label>
+          <input type="number" id="level" min="1" value="1" disabled>
+          <button id="show-preview" disabled>Pokaż</button>
+        </div>
+        <pre id="preview-text" aria-live="polite">Tutaj pojawi się treść scenariusza.</pre>
+        <div class="actions end">
+          <button id="copy" disabled>Kopiuj</button>
+          <button id="export-txt" disabled>Pobierz TXT</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>
