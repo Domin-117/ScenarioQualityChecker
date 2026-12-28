@@ -8,15 +8,10 @@ import java.util.Arrays;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
 
-/**
- * Testy jednostkowe dla klasy ScenarioNumberingVisitor.
- */
 public class ScenarioNumberingVisitorTest {
 
-    /**
-     * Sprawdza numerowanie prostego scenariusza bez pod-scenariuszy.
-     */
     @Test
     public void formatsFlatScenarioWithHeader() {
         Scenario scenario = new Scenario(
@@ -42,9 +37,6 @@ public class ScenarioNumberingVisitorTest {
         assertEquals(expected, visitor.getFormattedScenario());
     }
 
-    /**
-     * Sprawdza wielopoziomową numerację zagnieżdżonych pod-scenariuszy (np. 1., 1.1., 1.1.1.).
-     */
     @Test
     public void formatsMultiLevelNestedScenario() {
         Scenario level3 = new Scenario(
@@ -90,5 +82,63 @@ public class ScenarioNumberingVisitorTest {
                 + "2. System kończy proces\n";
 
         assertEquals(expected, visitor.getFormattedScenario());
+    }
+
+    @Test
+    public void shouldReadHeaderAndStepsFromMocksDuringNumbering() {
+        Scenario mockScenario = mock(Scenario.class);
+        Step mockStep = mock(Step.class);
+
+        when(mockScenario.getTitle()).thenReturn("Dodanie książki");
+        when(mockScenario.getActors()).thenReturn(Collections.singletonList("Bibliotekarz"));
+        when(mockScenario.getSystemActor()).thenReturn("System");
+        when(mockScenario.getSteps()).thenReturn(Collections.singletonList(mockStep));
+        when(mockStep.getText()).thenReturn("Bibliotekarz wybiera opcję dodania");
+        when(mockStep.getSubScenarios()).thenReturn(Collections.emptyList());
+
+        ScenarioNumberingVisitor visitor = new ScenarioNumberingVisitor();
+        doCallRealMethod().when(mockStep).accept(visitor);
+
+        visitor.visit(mockScenario);
+
+        verify(mockScenario, atLeastOnce()).getTitle();
+        verify(mockScenario, atLeastOnce()).getActors();
+        verify(mockScenario, atLeastOnce()).getSystemActor();
+        verify(mockScenario).getSteps();
+        verify(mockStep).accept(visitor);
+        verify(mockStep, times(2)).getText();
+        verify(mockStep).getSubScenarios();
+    }
+
+    @Test
+    public void shouldTraverseSubScenarioMocksDuringNumbering() {
+        Scenario root = mock(Scenario.class);
+        Step rootStep = mock(Step.class);
+        Scenario subScenario = mock(Scenario.class);
+        Step subStep = mock(Step.class);
+
+        when(root.getTitle()).thenReturn("Test");
+        when(root.getActors()).thenReturn(Collections.emptyList());
+        when(root.getSystemActor()).thenReturn("System");
+        when(root.getSteps()).thenReturn(Collections.singletonList(rootStep));
+
+        when(rootStep.getText()).thenReturn("IF: warunek");
+        when(rootStep.getSubScenarios()).thenReturn(Collections.singletonList(subScenario));
+
+        when(subScenario.getSteps()).thenReturn(Collections.singletonList(subStep));
+        when(subStep.getText()).thenReturn("System reaguje");
+        when(subStep.getSubScenarios()).thenReturn(Collections.emptyList());
+
+        ScenarioNumberingVisitor visitor = new ScenarioNumberingVisitor();
+        doCallRealMethod().when(rootStep).accept(visitor);
+        doCallRealMethod().when(subScenario).accept(visitor);
+        doCallRealMethod().when(subStep).accept(visitor);
+
+        visitor.visit(root);
+
+        verify(rootStep).getSubScenarios();
+        verify(subScenario).accept(visitor);
+        verify(subScenario).getSteps();
+        verify(subStep, times(2)).getText();
     }
 }
