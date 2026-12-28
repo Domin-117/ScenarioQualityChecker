@@ -1,1 +1,29 @@
-/* preview */
+#preview .actions {
+    margin-bottom: 12px;
+}
+
+#preview .actions.end {
+    margin-top: 12px;
+    margin-bottom: 0;
+}
+
+#preview-text {
+    margin: 0;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13.5px;
+    line-height: 1.55;
+    tab-size: 4;
+    max-height: 460px;
+    overflow: auto;
+}
+
+#preview-text:not([data-has-result="true"]) {
+    color: var(--muted);
+    font-family: inherit;
+}
+
+#level:disabled {
+    background: #f3f6fa;
+}
