@@ -10,15 +10,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.*;
 
-/**
- * Testy jednostkowe dla klasy ActorVerificationVisitor.
- */
 public class ActorVerificationVisitorTest {
 
-    /**
-     * Sprawdza, czy poprawny scenariusz zwraca pustą listę błędnych kroków.
-     */
     @Test
     public void validScenarioReturnsEmptyList() {
         Scenario scenario = new Scenario(
@@ -38,9 +33,6 @@ public class ActorVerificationVisitorTest {
         assertTrue(visitor.getInvalidSteps().isEmpty());
     }
 
-    /**
-     * Sprawdza pomijanie słów kluczowych IF, ELSE i FOR EACH przed weryfikacją aktora.
-     */
     @Test
     public void ignoresLeadingKeywordsBeforeActor() {
         Scenario scenario = new Scenario(
@@ -63,9 +55,6 @@ public class ActorVerificationVisitorTest {
         assertEquals("IF: Produkt jest niedostępny", invalid.get(0));
     }
 
-    /**
-     * Sprawdza wykrywanie błędnych kroków w zagnieżdżonych pod-scenariuszach.
-     */
     @Test
     public void detectsInvalidStepsInSubScenarios() {
         Scenario subScenario = new Scenario(
@@ -95,5 +84,64 @@ public class ActorVerificationVisitorTest {
         assertEquals(2, invalid.size());
         assertEquals("Wysłanie wiadomości e-mail", invalid.get(0));
         assertEquals("Sprawdzenie danych w bazie", invalid.get(1));
+    }
+
+    @Test
+    public void shouldReadActorsAndStepsFromMocksDuringVerification() {
+        Scenario mockScenario = mock(Scenario.class);
+        Step mockStep = mock(Step.class);
+
+        when(mockScenario.getActors()).thenReturn(Collections.singletonList("Bibliotekarz"));
+        when(mockScenario.getSystemActor()).thenReturn("System");
+        when(mockScenario.getSteps()).thenReturn(Collections.singletonList(mockStep));
+        when(mockStep.getText()).thenReturn("Wyświetla się formularz");
+        when(mockStep.getSubScenarios()).thenReturn(Collections.emptyList());
+
+        ActorVerificationVisitor visitor = new ActorVerificationVisitor();
+        doCallRealMethod().when(mockStep).accept(visitor);
+
+        visitor.visit(mockScenario);
+
+        assertEquals(1, visitor.getInvalidSteps().size());
+        verify(mockScenario, atLeastOnce()).getActors();
+        verify(mockScenario, atLeastOnce()).getSystemActor();
+        verify(mockScenario).getSteps();
+        verify(mockStep).accept(visitor);
+        verify(mockStep).getText();
+        verify(mockStep).getSubScenarios();
+    }
+
+    @Test
+    public void shouldVerifyNestedSubScenarioUsingMocks() {
+        Scenario root = mock(Scenario.class);
+        Step rootStep = mock(Step.class);
+        Scenario sub = mock(Scenario.class);
+        Step subStep = mock(Step.class);
+
+        when(root.getActors()).thenReturn(Collections.singletonList("Bibliotekarz"));
+        when(root.getSystemActor()).thenReturn("System");
+        when(root.getSteps()).thenReturn(Collections.singletonList(rootStep));
+
+        when(rootStep.getText()).thenReturn("IF: Bibliotekarz dodaje");
+        when(rootStep.getSubScenarios()).thenReturn(Collections.singletonList(sub));
+
+        when(sub.getActors()).thenReturn(Collections.emptyList());
+        when(sub.getSystemActor()).thenReturn(null);
+        when(sub.getSteps()).thenReturn(Collections.singletonList(subStep));
+        when(subStep.getText()).thenReturn("System zapisuje");
+        when(subStep.getSubScenarios()).thenReturn(Collections.emptyList());
+
+        ActorVerificationVisitor visitor = new ActorVerificationVisitor();
+        doCallRealMethod().when(rootStep).accept(visitor);
+        doCallRealMethod().when(sub).accept(visitor);
+        doCallRealMethod().when(subStep).accept(visitor);
+
+        visitor.visit(root);
+
+        assertTrue(visitor.getInvalidSteps().isEmpty());
+        verify(rootStep).getSubScenarios();
+        verify(sub).accept(visitor);
+        verify(sub).getSteps();
+        verify(subStep).getText();
     }
 }
