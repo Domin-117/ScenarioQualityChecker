@@ -1,1 +1,265 @@
-/* #editor */
+#editor,
+#editor * {
+    box-sizing: border-box;
+}
+
+#editor .empty-note {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-style: italic;
+}
+
+#actors {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+#editor .actor-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: #f6f8fb;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    font-size: 14px;
+}
+
+#editor .actor-item.is-editing {
+    flex-direction: column;
+    align-items: stretch;
+    background: #f2f7ff;
+    border-color: #9dbbf0;
+}
+
+#editor .actor-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+#editor .actor-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+#editor .actor-edit-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+#editor .actor-edit-row input {
+    flex: 1 1 140px;
+    min-height: 34px;
+    padding: 5px 9px;
+    font-size: 13.5px;
+}
+
+#editor .btn-small {
+    min-height: 29px;
+    padding: 3px 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+#editor .btn-soft {
+    background: #eef4fc;
+    color: var(--blue);
+    border-color: #c6d9f7;
+}
+
+#editor .btn-soft:hover:enabled {
+    background: #dfebff;
+    border-color: var(--blue);
+}
+
+#editor .btn-danger-ghost {
+    color: #9a2a3b;
+    border-color: #e6c6cb;
+    background: white;
+}
+
+#editor .btn-danger-ghost:hover:enabled {
+    background: #fff1f3;
+    border-color: #c22e42;
+}
+
+#steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#editor .step-card {
+    padding: 10px 11px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+#editor .step-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#editor .step-main .number {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    min-width: 34px;
+    text-align: center;
+    padding: 6px 8px;
+}
+
+#editor .step-main input {
+    min-height: 38px;
+    padding: 7px 10px;
+}
+
+#editor .step-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+}
+
+#editor .sub-scenarios {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+#editor .sub-scenario {
+    margin-left: 16px;
+    padding: 10px 10px 10px 12px;
+    border: 1px solid #d2e0f6;
+    border-left: 3.5px solid #4c82e3;
+    border-radius: 0 8px 8px 0;
+}
+
+#editor .sub-scenario[data-parity="odd"] {
+    background: #f5f9ff;
+}
+
+#editor .sub-scenario[data-parity="even"] {
+    background: #eaf2fd;
+    border-left-color: #205ccc;
+}
+
+#editor .sub-scenario.is-invalid {
+    border-color: #c22e42;
+    border-left-color: #c22e42;
+    background: #fff7f8;
+}
+
+#editor .sub-scenario-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 9px;
+}
+
+#editor .sub-scenario-label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+#editor .depth-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #dce8fc;
+    color: #214e9c;
+}
+
+#editor .sub-title {
+    font-weight: 400;
+    color: var(--muted);
+}
+
+#editor .sub-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#editor .add-sub-step {
+    min-height: 33px;
+    margin-top: 9px;
+    padding: 5px 10px;
+    font-size: 13px;
+}
+
+#editor .is-invalid,
+#editor input.is-invalid {
+    border-color: #c22e42;
+    background: #fff7f8;
+}
+
+#editor .field-error {
+    display: block;
+    margin-top: 4px;
+    color: #aa2438;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+#title + .field-error {
+    margin: -12px 0 14px;
+}
+
+#editor-validation {
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: #fff3f4;
+    border: 1px solid #f0b8c0;
+    border-radius: 8px;
+    color: #8e1f2f;
+    font-size: 13.5px;
+}
+
+#editor-validation ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+}
+
+#editor-validation li + li {
+    margin-top: 2px;
+}
+
+#editor .sub-scenario .sub-scenario .sub-scenario {
+    margin-left: 10px;
+    padding-left: 9px;
+}
+
+@media (max-width: 560px) {
+    #editor .sub-scenario {
+        margin-left: 10px;
+        padding: 8px;
+    }
+
+    #editor .step-card {
+        padding: 8px;
+    }
+}
